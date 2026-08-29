@@ -1,28 +1,25 @@
-import streamlit as st
-from groq import Groq
-from dotenv import load_dotenv
-import os
 
-load_dotenv()
+from summarizer.loader import load_document
+from summarizer.cleaner import clean_text
+from summarizer.validator import is_valid_document
+from summarizer.prompt import SUMMARY_PROMPT
+from summarizer.ai_engine import summarize
+from summarizer.output_writer import save_summary
 
-client = Groq(
-    api_key=os.getenv("GROQ_API_KEY")
-)
 
-st.title("AI Report Summarizer")
+def main():
+    document = load_document("document/sample.txt")
+    cleaned = clean_text(document)
 
-user_input = st.text_area("Paste your report")
+    if not is_valid_document(cleaned):
+        print("Document too short to summarize.")
+        return
 
-if st.button("Summarize"):
+    summary = summarize(cleaned, SUMMARY_PROMPT)
+    save_summary(summary, "output/summary.txt")
 
-    response = client.chat.completions.create(
-        messages=[
-            {
-                "role": "user",
-                "content": f"Summarize this:\n{user_input}"
-            }
-        ],
-        model="llama3-8b-8192"
-    )
+    print("Summary saved successfully!")
 
-    st.write(response.choices[0].message.content)
+
+if __name__ == "__main__":
+    main()
